@@ -1,0 +1,68 @@
+const Reactor = (() => {
+  const TAU = Math.PI * 2, BLUE = '#35c6ff', ICE = '#c8f4ff', DEEP = '#1679c4', WARM = '#ffb45c', calm = matchMedia('(prefers-reduced-motion:reduce)');
+  const ptr = {x: -1e4, y: -1e4, e: 0, t: 0, seen: 0};
+  addEventListener('pointermove', e => { const n = performance.now(), d = Math.hypot(e.clientX - ptr.x, e.clientY - ptr.y); if (d < 900) ptr.e = Math.min(1, ptr.e + d * .0032); ptr.x = e.clientX; ptr.y = e.clientY; ptr.seen = n }, {passive: true});
+  const DOTS = (() => { const o = [], rows = 40; for (let j = 0; j <= rows; j++) { const a = j / rows * Math.PI, r = Math.sin(a), n = Math.max(1, Math.round(72 * r)); for (let i = 0; i < n; i++) { const b = i / n * TAU; o.push([Math.cos(b) * r, Math.cos(a), Math.sin(b) * r, Math.random()]) } } return o })();
+  const flare = (() => { let c; return () => { if (c) return c; c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(200,244,255,.85)'); g.addColorStop(.4, 'rgba(53,198,255,.25)'); g.addColorStop(1, 'rgba(53,198,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return c } })();
+  const fit = (cv, max) => { const d = Math.min(max, devicePixelRatio || 1), W = cv.clientWidth, H = cv.clientHeight; if (!W || !H || document.hidden) return null; const w = Math.round(W * d), h = Math.round(H * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h } return [cv.getContext('2d'), d, W, H] };
+  const cool = dt => { ptr.e *= Math.exp(-dt * 2.6); if (ptr.e < .002) ptr.e = 0 };
+
+  class Core {
+    constructor(cv, look) {
+      Object.assign(this, {cv, look, lv: 0, want: 0, sp: .6, a: 0, spin: 0, push: 0, tilt: 0, tx: 0, ty: 0, born: performance.now(), last: performance.now(), waves: [], show: 0});
+      let drag = null; cv.style.touchAction = 'none'; cv.onpointerdown = e => { drag = {x: e.clientX, y: e.clientY, far: 0}; cv.setPointerCapture(e.pointerId) };
+      cv.onpointermove = e => { if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.far += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY; this.push = Math.max(-9, Math.min(9, this.push * .6 + dx * .22)); this.tilt = Math.max(-1.1, Math.min(1.1, this.tilt + dy * .006)) };
+      cv.onpointerup = cv.onpointercancel = e => { if (drag && drag.far < 6 && e.type === 'pointerup') { this.wave(); this.look().tap?.() } drag = null };
+      const go = n => { if (!cv.isConnected && n - this.born > 1500) return; if (cv.isConnected) this.draw(n); requestAnimationFrame(go) }; requestAnimationFrame(go);
+    }
+    level(v) { this.want = v }
+    wave() { this.waves.push(performance.now()); if (this.waves.length > 4) this.waves.shift() }
+    draw(now) {
+      const f = fit(this.cv, 2); if (!f) return; const [x, d, W, H] = f, still = calm.matches, L = this.look(), dt = Math.min(.05, (now - this.last) / 1000), t0 = now / 1000; this.last = now; cool(dt);
+      const goal = L.state === 'think' ? 3.2 : L.live ? 2.1 : L.state === 'speak' ? 1.3 : .6; this.sp += (goal - this.sp) * Math.min(1, dt * 3); this.lv += (this.want - this.lv) * Math.min(1, dt * (this.want > this.lv ? 20 : 7)); if (!still) { this.a += dt * this.sp; this.spin += dt * (.22 * this.sp + this.push); this.push *= Math.exp(-dt * 1.7) }
+      const open = Math.min(1, (now - this.born) / 1300), ease = 1 - (1 - open) ** 4, wide = W > H * 1.45 && W > 620, R = Math.min(wide ? W * .3 : W * .46, H * .47) * (.82 + .18 * ease), b = this.cv.getBoundingClientRect(), mx = (ptr.x - b.left - W / 2) / R, my = (ptr.y - b.top - H / 2) / R, far = Math.hypot(mx, my), pull = ptr.seen && !still ? Math.min(1, 1.6 / (far + .4)) : 0, k = Math.min(1, dt * 7);
+      this.tx += (Math.max(-1, Math.min(1, mx)) * pull - this.tx) * k; this.ty += (Math.max(-1, Math.min(1, my)) * pull - this.ty) * k; const E = still ? 0 : ptr.e * Math.min(1, 2.4 / (far + .6)), shake = i => E * Math.sin(t0 * 71 + i * 2.1) * R * .018;
+      x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter'; const base = z => x.setTransform(d * (1 - Math.abs(this.tx) * .13), d * this.ty * this.tx * -.05, d * this.ty * this.tx * -.05, d * (1 - Math.abs(this.ty) * .13), (W / 2 + this.tx * z * R * .13 + shake(z * 9)) * d, (H / 2 + this.ty * z * R * .13 + shake(z * 9 + 4)) * d);
+      const arc = (r, from, len, w, c, o = 1) => { x.globalAlpha = o * ease; x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.arc(0, 0, r * R, from, from + len); x.stroke() }, a = this.a, hot = L.live ? WARM : BLUE; x.lineCap = 'butt';
+      base(0); const g = x.createRadialGradient(0, 0, R * .1, 0, 0, R * 1.15); g.addColorStop(0, `rgba(40,150,230,${.2 + this.lv * .3 + E * .12})`); g.addColorStop(.55, 'rgba(14,80,150,.12)'); g.addColorStop(1, 'rgba(0,30,70,0)'); x.globalAlpha = 1; x.fillStyle = g; x.fillRect(-R * 1.2, -R * 1.2, R * 2.4, R * 2.4);
+      if (this.sp > 1.1 && x.createConicGradient) { const s = x.createConicGradient(a * .9, 0, 0); s.addColorStop(0, 'rgba(53,198,255,0)'); s.addColorStop(.82, 'rgba(53,198,255,0)'); s.addColorStop(1, 'rgba(120,225,255,.3)'); x.globalAlpha = Math.min(1, (this.sp - 1.1) / 1.5); x.fillStyle = s; x.beginPath(); x.arc(0, 0, R * .97, 0, TAU); x.arc(0, 0, R * .62, 0, TAU, true); x.fill() }
+
+      base(-.55); arc(.985, 0, TAU, 1, BLUE, .3); for (let i = 0; i < 120; i++) { const q = i / 120 * TAU + a * .05, big = i % 10 === 0; x.globalAlpha = (big ? .9 : .34) * ease; x.strokeStyle = big ? ICE : BLUE; x.lineWidth = big ? 2 : 1; const r1 = R * (big ? .925 : .952), c = Math.cos(q), s = Math.sin(q); x.beginPath(); x.moveTo(c * R * .985, s * R * .985); x.lineTo(c * r1, s * r1); x.stroke() }
+      for (const s of [0, Math.PI]) { arc(1.075, s - .62, 1.24, 2, BLUE, .85); arc(1.075, s - .62, .16, 5, ICE, .8); arc(1.075, s + .46, .16, 5, ICE, .8); for (let i = -9; i < 10; i++) { const q = s + i * .056, v = 1.03 - .022 * Math.abs(Math.sin(t0 * 1.7 + i)); x.globalAlpha = .5 * ease; x.strokeStyle = BLUE; x.lineWidth = 2; x.beginPath(); x.moveTo(Math.cos(q) * R * 1.055, Math.sin(q) * R * 1.055); x.lineTo(Math.cos(q) * R * v, Math.sin(q) * R * v); x.stroke() } }
+      base(-.2); arc(.875, a * .5, 1.8, 3, BLUE, .9); arc(.875, a * .5 + 2.2, .5, 3, hot, .8); arc(.875, a * .5 + 3.3, 2.1, 3, BLUE, .55); arc(.84, -a * .7, 2.7, 1.2, ICE, .7); arc(.84, -a * .7 + 3.3, 1.9, 1.2, ICE, .4);
+      const busy = Math.max(0, Math.min(1, L.load ?? 0)); this.show += (busy - this.show) * Math.min(1, dt * 2); for (let i = 0; i < 60; i++) { const on = i / 60 < this.show * ease; arc(.765, i / 60 * TAU - Math.PI / 2, TAU / 60 * .56, R * .062, on ? hot : BLUE, on ? .95 : .15) }
+      base(.15); arc(.69, 0, TAU, 1, BLUE, .5); for (let i = 0; i < 3; i++) arc(.665, a * 1.15 + i * TAU / 3, .72, 2.5, ICE, .85); arc(.635, -a * 1.7, 1.1, 1.5, hot, .9); arc(.635, -a * 1.7 + 2.7, .7, 1.5, BLUE, .9);
+      const fl = flare(); [[.875, a * .5 + 1.8, .34], [.84, -a * .7, .22], [.665, a * 1.15 + .72, .2]].forEach(([r, q, s]) => { const z = R * s * (1 + this.lv * .5 + E * .5); x.globalAlpha = .9 * ease; x.drawImage(fl, Math.cos(q) * r * R - z / 2, Math.sin(q) * r * R - z / 2, z, z) });
+
+      x.setTransform(d, 0, 0, d, (W / 2 + this.tx * R * .07) * d, (H / 2 + this.ty * R * .07) * d); const S1 = R * .56, ry = this.spin + this.tx * .7, rx = this.tilt - this.ty * .6 + .22, cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx), amp = still ? .03 : .035 + this.lv * .2 + (L.state === 'think' ? .05 : 0) + E * .07, bins = [[], [], [], [], [], []], hots = [], px = mx * R - this.tx * R * .07, py = my * R - this.ty * R * .07, reach = R * .42; this.tilt *= Math.exp(-dt * .5); this.waves = this.waves.filter(w => now - w < 1500);
+      for (const p of DOTS) {
+        let w = Math.sin(p[0] * 3.1 + t0 * 1.3) + Math.sin(p[1] * 4.3 - t0 * 1.7) + Math.sin(p[2] * 3.7 + t0 * 1.1 + p[0] * 2), r = 1 + amp * w * .62; for (const v of this.waves) { const age = (now - v) / 1000, q = Math.acos(Math.max(-1, Math.min(1, p[2] * cy * cx - p[0] * sy * cx + p[1] * sx))) - age * 3; r += .16 * Math.exp(-q * q * 22) * (1 - age / 1.5) }
+        const X = p[0] * cy + p[2] * sy, z0 = p[2] * cy - p[0] * sy, Y = p[1] * cx - z0 * sx, Z = p[1] * sx + z0 * cx, m = r * ease * (1 + Z * .1); let u = X * m * S1, v = Y * m * S1, near = 0;
+        if (pull) { const dx = u - px, dy = v - py, q = Math.hypot(dx, dy); if (q < reach) { near = (1 - q / reach) ** 2; const o = near * R * (.1 + E * .1) / (q || 1); u += dx * o + E * near * Math.sin(t0 * 90 + p[3] * 50) * R * .03; v += dy * o + E * near * Math.cos(t0 * 83 + p[3] * 70) * R * .03 } }
+        const rim = 1 - Math.abs(Z), al = Math.min(1, (.16 + .34 * (Z + 1) / 2 + rim * rim * .55 + near * .5 + (p[3] > .985 ? .4 : 0))), z = (.7 + (Z + 1) * .45 + near * 1.1 + rim * .3) * R / 210; (near > .3 ? hots : bins[Math.min(5, al * 6 | 0)]).push(u, v, z);
+      }
+      bins.forEach((l, i) => { x.globalAlpha = (i + 1) / 6; x.fillStyle = i > 4 ? '#eafbff' : i > 3 ? ICE : i > 1 ? '#5fd3ff' : DEEP; for (let j = 0; j < l.length; j += 3) x.fillRect(l[j] - l[j + 2], l[j + 1] - l[j + 2], l[j + 2] * 2, l[j + 2] * 2) }); x.globalAlpha = 1; x.fillStyle = L.live ? '#ffe2b8' : '#fff'; for (let j = 0; j < hots.length; j += 3) x.fillRect(hots[j] - hots[j + 2], hots[j + 1] - hots[j + 2], hots[j + 2] * 2, hots[j + 2] * 2);
+      const c = x.createRadialGradient(0, 0, 0, 0, 0, S1 * .5); c.addColorStop(0, 'rgba(235,252,255,.95)'); c.addColorStop(.18, 'rgba(110,215,255,.55)'); c.addColorStop(1, 'rgba(20,110,210,0)'); x.globalAlpha = (.4 + this.lv * .6 + E * .2) * ease; x.fillStyle = c; x.beginPath(); x.arc(0, 0, S1 * (.42 + this.lv * .22 + .015 * Math.sin(t0 * 2)), 0, TAU); x.fill();
+      x.globalCompositeOperation = 'source-over'; if (wide && L.stats?.length) this.words(x, d, W, H, R, L.stats, ease, t0, still);
+    }
+    words(x, d, W, H, R, stats, ease, t0, still) {
+      const spots = [[-1, -1], [1, -1], [-1, 1], [1, 1]], go = Math.max(0, ease * 1.6 - .6); x.setTransform(d, 0, 0, d, 0, 0); x.textBaseline = 'alphabetic';
+      stats.slice(0, 4).forEach(([label, value, part], i) => {
+        const [sx, sy] = spots[i], q = Math.atan2(sy * .66, sx * .76), ox = this.tx * -R * .05, oy = this.ty * -R * .05, x0 = W / 2 + Math.cos(q) * R * 1.1 + ox, y0 = H / 2 + Math.sin(q) * R * 1.1 + oy, x1 = x0 + sx * R * .16, y1 = y0 + sy * R * .13, x2 = sx < 0 ? 14 + ox : W - 14 + ox, xe = x1 + (x2 - x1) * Math.min(1, go); x.globalAlpha = .8 * Math.min(1, go * 2); x.strokeStyle = BLUE; x.lineWidth = 1.5; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y1); x.lineTo(xe, y1); x.stroke(); x.fillStyle = ICE; x.beginPath(); x.arc(x0, y0, 3.5, 0, TAU); x.fill(); if (go < .8) return;
+        x.globalAlpha = Math.min(1, (go - .8) * 5); x.textAlign = sx < 0 ? 'left' : 'right'; x.fillStyle = '#e6f9ff'; x.font = '300 30px Geist, "IBM Plex Sans Arabic", sans-serif'; x.fillText(value, x2, y1 - 12); x.fillStyle = '#86b8cf'; x.font = '14px Geist, "IBM Plex Sans Arabic", sans-serif'; x.fillText(label, x2, y1 + 21);
+        if (part !== undefined) for (let j = 0; j < 14; j++) { const on = j / 14 < part; x.globalAlpha = on ? .95 : .2; x.fillStyle = part > .9 ? WARM : BLUE; const w = 7, bx = sx < 0 ? x2 + j * 10 : x2 - 137 + j * 10; x.fillRect(bx, y1 + 32, w, 5) }
+      });
+    }
+  }
+
+  class Back {
+    constructor(cv) { this.cv = cv; this.bits = Array.from({length: 46}, () => [Math.random(), Math.random(), .2 + Math.random() * .8]); this.rx = 0; this.ry = 0; this.n = 0; const born = performance.now(), go = n => { if (!cv.isConnected && n - born > 1500) return; if (cv.isConnected && ++this.n % 2) this.draw(n); requestAnimationFrame(go) }; requestAnimationFrame(go) }
+    draw(now) {
+      const f = fit(this.cv, 1.5); if (!f) return; const [x, d, W, H] = f, t0 = calm.matches ? 0 : now / 1000, mx = ptr.seen ? ptr.x / W - .5 : 0, my = ptr.seen ? ptr.y / H - .5 : 0; this.rx += (mx - this.rx) * .12; this.ry += (my - this.ry) * .12; x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.strokeStyle = BLUE; x.fillStyle = BLUE; x.lineWidth = 1;
+      const hy = H * .74 - this.ry * 26, vx = W / 2 - this.rx * 130; for (let i = -16; i <= 16; i++) { x.globalAlpha = .13; x.beginPath(); x.moveTo(vx + i * W * .032, hy); x.lineTo(vx + i * W * .15, H); x.stroke() } for (let i = 0; i < 9; i++) { const q = ((i + t0 * .22) % 9) / 9, y = hy + (H - hy) * q * q; x.globalAlpha = .2 * q; x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke() }
+      const s = 26, hex = (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(cx + Math.cos(i * Math.PI / 3) * r, cy + Math.sin(i * Math.PI / 3) * r); x.closePath() }; for (const [ox, oy, cols, rows, dep] of [[W * .02, H * .1, 5, 4, 34], [W * .84, H * .66, 5, 5, -44], [W * .88, H * .06, 4, 2, 22]]) for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { if ((c * 7 + r * 5) % 6 === 0) continue; const cx = ox + c * s * 1.5 + this.rx * dep, cy = oy + (r + (c % 2) / 2) * s * 1.74 + this.ry * dep, near = Math.max(0, 1 - Math.hypot(cx - ptr.x, cy - ptr.y) / 170), blink = Math.max(0, Math.sin(t0 * .9 + c * 2.3 + r * 4.1)) ** 8; hex(cx, cy, s * (.92 + near * .1)); x.globalAlpha = .13 + near * .7; x.stroke(); if (near > .02 || blink > .05) { x.globalAlpha = near * .3 + blink * .1; x.fill() } }
+      for (const b of this.bits) { const X = ((b[0] + t0 * .006 * b[2] - this.rx * .05 * b[2]) % 1 + 1) % 1 * W, Y = ((b[1] - t0 * .01 * b[2] - this.ry * .05 * b[2]) % 1 + 1) % 1 * H; x.globalAlpha = .16 + b[2] * .3; x.fillRect(X, Y, 1 + b[2] * 1.4, 1 + b[2] * 1.4) }
+    }
+  }
+  return {Core, Back};
+})();

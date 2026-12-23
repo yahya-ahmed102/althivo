@@ -1,0 +1,110 @@
+{
+  "name": "ALTHIVO",
+  "version": "1.0.0",
+  "id": "app.althivo.desktop",
+  "repo": "yahya-ahmed102/althivo",
+  "electron": {
+    "version": "45.8.2",
+    "url": "https://github.com/electron/electron/releases/download/v{version}/electron-v{version}-darwin-{arch}.zip",
+    "sha256": {
+      "arm64": "4b70082b29acbb746d1a0d4f20290ca7f988f2c07a29a2082b2b3b88bac79b1e",
+      "x64": "5f24b6b10fdc4c40ca1ff4927cc4f7f29a3743f63230a4970d10c282f5b8ab2f"
+    }
+  },
+  "speech": {
+    "version": "2.0.4",
+    "url": "https://registry.npmjs.org/{name}/-/{name}-{version}.tgz",
+    "sha512": {
+      "sherpa-onnx-node": "540c29d6fb208c51fb93d3b22e202574aba3cc4196edf52a5f104b8187f1200e2742824be6c1dba6e300fb17d3d1ba3a5c822538c3d050c4c769547debef8184",
+      "sherpa-onnx-darwin-arm64": "b3835c914d875c1f9c7565442cc9d219c4c4ccf5170789471a2a44488b825a751db0b584ebc6261aec5ccf2920696a9c8b9b87169d92cddd7d611723b1202fe1",
+      "sherpa-onnx-darwin-x64": "e71cbb100787113331ba6a6f1fd5d5342bba39b2bd4ae49daa0614a14ef73afdcf38087b54cd1ac541a33eb7de9d1add7e4a2899cb368da4e0e3c36f1da99ad5"
+    }
+  },
+  "assets": {
+    "engine": {
+      "size": 195338844,
+      "darwin": {
+        "url": "https://github.com/ollama/ollama/releases/download/v0.40.25/ollama-darwin.tgz",
+        "sha256": "156f23311c9c6fe4c103f9f8dcbb9333856993d670991ab77205cfe23eadd988",
+        "bin": "ollama"
+      }
+    },
+    "edge": {
+      "as": "althivo-edge",
+      "tiers": [
+        {
+          "min": 3500000000,
+          "from": "qwen3.5:0.8b",
+          "size": 1000000000,
+          "name": "Light"
+        },
+        {
+          "min": 7400000000,
+          "from": "qwen3.5:4b",
+          "size": 3400000000,
+          "name": "Standard"
+        },
+        {
+          "min": 15000000000,
+          "from": "qwen3.5:9b",
+          "size": 6600000000,
+          "name": "Strong"
+        },
+        {
+          "min": 30000000000,
+          "from": "gemma4:26b",
+          "size": 18000000000,
+          "name": "Expert"
+        },
+        {
+          "min": 46000000000,
+          "from": "qwen3.6:35b-a3b",
+          "size": 23000000000,
+          "name": "Master"
+        }
+      ]
+    },
+    "voice": {
+      "size": 692564525,
+      "files": [
+        {
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
+          "sha256": "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427",
+          "dir": "speak",
+          "size": 128774318
+        },
+        {
+          "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-whisper-turbo.tar.bz2",
+          "sha256": "b11acbbcd660b44a8e0df33724feb5aaa709cf65668f2823d59f656312544f22",
+          "dir": "hear2",
+          "size": 563790207
+        }
+      ]
+    },
+    "stars": {
+      "size": 563000000,
+      "from": "granite-embedding:278m",
+      "as": "althivo-stars"
+    },
+    "trade": {
+      "size": 0,
+      "as": "althivo-trade"
+    },
+    "jarvis": {
+      "size": 3400000000,
+      "as": "althivo-jarvis",
+      "tiers": [
+        {
+          "min": 7400000000,
+          "from": "qwen3.5:4b",
+          "size": 3400000000
+        },
+        {
+          "min": 30000000000,
+          "from": "qwen3.5:9b",
+          "size": 6600000000
+        }
+      ]
+    }
+  }
+}

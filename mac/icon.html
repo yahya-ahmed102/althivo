@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><style>html,body{margin:0;background:transparent}canvas{display:block}</style><canvas id="c" width="1024" height="1024"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d'), mid = 512, half = 412;
+const tile = (r, n = 5) => { const p = new Path2D(); for (let i = 0; i <= 720; i++) { const a = i / 360 * Math.PI, x = Math.cos(a), y = Math.sin(a), px = mid + r * Math.sign(x) * Math.abs(x) ** (2 / n), py = mid + r * Math.sign(y) * Math.abs(y) ** (2 / n); i ? p.lineTo(px, py) : p.moveTo(px, py) } p.closePath(); return p };
+const shape = tile(half);
+g.save(); g.shadowColor = 'rgba(0,0,0,.38)'; g.shadowBlur = 28; g.shadowOffsetY = 12; g.fillStyle = '#000'; g.fill(shape); g.restore();
+g.save(); g.clip(shape);
+const sky = g.createRadialGradient(mid, 1010, 60, mid, 860, 860); sky.addColorStop(0, '#2b2b36'); sky.addColorStop(.38, '#0d0d12'); sky.addColorStop(1, '#000'); g.fillStyle = sky; g.fillRect(0, 0, 1024, 1024);
+let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+const star = (x, y, r, a) => { const h = g.createRadialGradient(x, y, 0, x, y, r * 5); h.addColorStop(0, `rgba(255,255,255,${a * .55})`); h.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = h; g.fillRect(x - r * 5, y - r * 5, r * 10, r * 10); g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() };
+for (let i = 0; i < 90; i++) star(110 + rnd() * 804, 110 + rnd() * 804, 1 + rnd() * 1.9, .2 + rnd() * .5);
+g.translate(mid, mid); g.scale(11.6, 11.6); g.translate(-24, -24);
+const mark = new Path2D('M18.900 4H29.100L45.500 44H35L24 16.500 13 44H2.500Z'), gem = new Path2D('M18 37.600 21 32.400H27L30 37.600 27 42.800H21Z');
+const ink = g.createLinearGradient(0, 3, 0, 44); ink.addColorStop(0, '#fff'); ink.addColorStop(1, '#d9d9e2');
+g.save(); g.shadowColor = 'rgba(255,255,255,.35)'; g.shadowBlur = 46; g.fillStyle = ink; g.fill(mark); g.shadowBlur = 80; g.shadowColor = 'rgba(255,255,255,.6)'; g.fillStyle = '#fff'; g.fill(gem); g.restore();
+g.restore();
+const rim = g.createLinearGradient(0, 100, 0, 924); rim.addColorStop(0, 'rgba(255,255,255,.42)'); rim.addColorStop(.5, 'rgba(255,255,255,.12)'); rim.addColorStop(1, 'rgba(255,255,255,.2)'); g.strokeStyle = rim; g.lineWidth = 4; g.stroke(tile(half - 2));
+document.title = 'ready';
+</script>

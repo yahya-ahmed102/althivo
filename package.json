@@ -1,0 +1,19 @@
+{
+  "name": "althivo",
+  "productName": "ALTHIVO",
+  "version": "1.0.0",
+  "description": "A desktop app with AI teammates that run on your own computer.",
+  "type": "module",
+  "main": "src/main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "web": "node src/server.mjs",
+    "icon": "electron build/icon.mjs",
+    "plists": "node build/plists.mjs",
+    "preview": "node build/preview.mjs",
+    "test": "node --test"
+  },
+  "engines": {"node": ">=22"},
+  "dependencies": {"sherpa-onnx-node": "2.0.4"},
+  "devDependencies": {"@electron/packager": "20.3.1", "electron": "45.8.2"}
+}
