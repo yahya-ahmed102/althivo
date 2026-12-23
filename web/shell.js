@@ -63,6 +63,6 @@ const offerAccount = () => {
   S.askedAccounts = 1; save(); const d = modal('ask1', el('h2', {textContent: t('Would you like to connect ChatGPT?')}), el('p', {className: 'lede', textContent: t('If you have a ChatGPT account, you can use its models here, next to the ones on this computer. You sign in on the official page, and ALTHIVO never sees your password.')}), el('div', {className: 'do'}, btn(t('Connect ChatGPT'), () => { d.close(); show('settings', 'accounts') }), btn(t('Not now'), () => d.close(), 'quiet')));
 };
 (async () => {
-  await Gate.load(); await Gate.ask(); if (AWAY) S.ready = true; if (!S.ready) { const go = Setup.run(); await sleep(60); Gate.away(); await go } if (Terms.need() && !HOSTED) { await Terms.first(); flush() } Gate.away(); Gate.busy = false; show('talk'); hail(); sync(); beat(); feelHeat(); if (APP && !AWAY) api('far').then(f => far = f).catch(() => {});
+  await Gate.load(); if (SITE) await Site.front(); await Gate.ask(); if (AWAY) S.ready = true; if (!S.ready) { const go = Setup.run(); await sleep(60); Gate.away(); await go } if (Terms.need() && NET) { await Terms.first(); flush() } Gate.away(); Gate.busy = false; show('talk'); hail(); if (SITE) { const x = Site.told; if (x) { toast(t(x)); if (cl.me?.reset) show('settings', 'account') } } sync(); beat(); feelHeat(); if (APP && !AWAY) api('far').then(f => far = f).catch(() => {});
   setInterval(beat, 60000); setInterval(() => Packs.wake(), 60000); setTimeout(offerAccount, 5000);
 })();

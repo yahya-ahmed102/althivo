@@ -45,9 +45,9 @@ const twice = (text, again, fn, className = 'quiet') => {
 };
 const label = (text, id) => el('label', {className: 'lab', textContent: text, htmlFor: id});
 
-const APP = 'ALTHIVO_STATE' in window, HOSTED = !APP, GUEST = !!window.claude?.use, AWAY = !!window.ALTHIVO_AWAY, PANES = !!window.althivoPanes,
-  MAX = 6, VERSION = window.ALTHIVO_VERSION || '1.0.0', REPO = 'https://github.com/yahya-ahmed102/althivo';
-const ASSETS = window.ALTHIVO_ASSETS || {edge: {size: 66e8}, voice: {size: 692564525}, stars: {size: 563e6}, trade: {size: 0}, jarvis: {size: 34e8}, engine: {size: 195338844}};
+const SITE = !!window.ALTHIVO_SITE, APP = 'ALTHIVO_STATE' in window, HOSTED = !APP, NET = APP || SITE, GUEST = !!window.claude?.use, AWAY = !!window.ALTHIVO_AWAY, PANES = !!window.althivoPanes,
+  MAX = 6, VERSION = window.ALTHIVO_VERSION || '1.0.1', REPO = 'https://github.com/yahya-ahmed102/althivo';
+const ASSETS = {edge: {size: 66e8}, voice: {size: 692564525}, stars: {size: 563e6}, trade: {size: 0}, jarvis: {size: 34e8}, engine: {size: 195338844}}; for (const [k, a] of Object.entries(window.ALTHIVO_ASSETS || {})) if (a.size > 0) ASSETS[k] = a;
 const EDGE = 'local:althivo-edge', TRADE = 'local:althivo-trade', JARVIS = 'local:althivo-jarvis';
 const sizeFor = k => st?.assets?.[k]?.size ?? ASSETS[k].size;
 
@@ -169,6 +169,7 @@ const speak = () => { document.documentElement.lang = S.lang; document.dir = S.l
 let st = APP ? null : {assets: {}, models: [], free: 0, ram: 16e9}, stErr = '', checking = null;
 const DEAD = 'ALTHIVO stopped running. Open it again.';
 const api = async (path, body) => {
+  if (SITE) try { return await Site.api(path, body) } catch (e) { throw Error(t(e.message || 'Something went wrong.')) }
   let r; try { r = await fetch('/api/' + path, body ? {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {}) } catch { throw Error(t(DEAD)) }
   const j = await r.json(); if (!r.ok) throw Error(t(j.error || 'Something went wrong.')); return j;
 };
@@ -211,7 +212,7 @@ const power = (id, params) => { const x = id.toLowerCase(); if (params) { const 
 const localName = m => SPECIAL[m.id] || [nice(m.id), [m.params, m.size && size(m.size)].filter(Boolean).join(', ')];
 const groups = () => {
   const g = [], claude = CLAUDE.map(([k, n, d, , pw]) => ({b: 'claude:' + k, n, d, pw}));
-  if (HOSTED) return S.hosted ? [['Claude', claude]] : [];
+  if (HOSTED && !SITE) return S.hosted ? [['Claude', claude]] : [];
   const rank = m => m.id === 'althivo-edge' ? 0 : m.id === 'althivo-trade' ? 1 : m.id === 'althivo-jarvis' ? 2 : 3;
   if (st?.models.length) g.push(['On this computer', [...st.models].sort((a, b) => rank(a) - rank(b)).map(m => { const [n, d] = localName(m); return {b: 'local:' + m.id, n, d, pw: power(m.id, m.params)} })]);
   if (st?.codex?.signedIn && st.codex.models?.length) g.push(['ChatGPT', st.codex.models.map(m => ({b: 'codex:' + m.id, n: m.name.replace(/-(?=[A-Z][a-z])/, ' '), d: m.about, ef: m.efforts, pw: power(m.id)}))]);
@@ -229,7 +230,7 @@ const when = ms => new Date(ms).toLocaleString(LOC(), Math.abs(ms - Date.now()) 
 
 const keyHeads = (p, k) => p === 'anthropic' ? {'x-api-key': k.key, 'anthropic-version': '2023-06-01'} : k.key ? {Authorization: 'Bearer ' + k.key} : {};
 const call = async (p, url, headers, body, signal) => {
-  let r; try { r = await fetch('/api/relay', {method: 'POST', signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url, headers: {...headers, ...(body ? {'Content-Type': 'application/json'} : {})}, body})}) } catch (e) { if (signal?.aborted) throw e; throw Error(t(DEAD)) }
+  let r; if (SITE) r = await Site.relay(url, headers, body, signal); else try { r = await fetch('/api/relay', {method: 'POST', signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({url, headers: {...headers, ...(body ? {'Content-Type': 'application/json'} : {})}, body})}) } catch (e) { if (signal?.aborted) throw e; throw Error(t(DEAD)) }
   if (r.ok) return r; let m = ''; try { const j = await r.json(), e = j.error || j[0]?.error; m = e?.message || e || '' } catch {} throw Error(typeof m === 'string' && m ? m : `${PROVS[p][0]} ${r.status}`);
 };
 const keyModels = async (p, k) => {
@@ -247,7 +248,7 @@ const lockedText = () => `${RULES.en}\n\n${AGES[ageKey()][1]}${cfg('guide') ? '\
 const ask = async ({brain, effort = 'medium', sys, hist, signal, on, typed}) => {
   const [kind, model] = split(brain), ef = optOf(brain)?.ef, want = ef && !ef.includes(effort) ? ef.at(-1) || '' : effort; let used = 0, out = 0; if (HOSTED || kind === 'key') sys = lockedText() + '\n\n' + sys; const put = x => { out += (x.t || '').length; on(x) };
   try {
-    if (HOSTED) {
+    if (HOSTED && !SITE) {
       const sample = await claude.use('sample'); if (!sample) throw Error(t('Something went wrong.')); const h = hist.map(x => ({role: x.role, content: x.content}));
       h[0].content = `Instructions for you:\n${sys}\n\nThe conversation starts here.\n\n${h[0].content}`;
       const r = await sample(h, {signal, cache: false, model: CLAUDE.find(c => c[0] === model)[3], modelTier: 'default', effort: want === 'xhigh' ? 'high' : want, onText: ({text}) => on({all: text})}); out = r.text.length; on({all: r.text}); return;

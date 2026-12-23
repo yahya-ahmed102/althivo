@@ -1,6 +1,7 @@
-const HF = process.env.ALTHIVO_HF || 'https://huggingface.co';
-const web = async (u, kind = 'json', ms = 15000) => { const r = await fetch(u, {signal: AbortSignal.timeout(ms), headers: {'User-Agent': 'ALTHIVO'}}); if (!r.ok) throw Error('No answer'); return kind === 'json' ? r.json() : (await r.text()).slice(0, 600000) };
-const OLIB = process.env.ALTHIVO_OLIB || 'https://ollama.com', MS = process.env.ALTHIVO_MS || 'https://modelscope.cn', GH = process.env.ALTHIVO_GH || 'https://api.github.com';
+const ENV = globalThis.process?.env || {}, UA = globalThis.process?.versions ? {'User-Agent': 'ALTHIVO'} : {};
+const HF = ENV.ALTHIVO_HF || 'https://huggingface.co';
+const web = async (u, kind = 'json', ms = 15000) => { const r = await fetch(u, {signal: AbortSignal.timeout(ms), headers: UA}); if (!r.ok) throw Error('No answer'); return kind === 'json' ? r.json() : (await r.text()).slice(0, 600000) };
+const OLIB = ENV.ALTHIVO_OLIB || 'https://ollama.com', MS = ENV.ALTHIVO_MS || 'https://modelscope.cn', GH = ENV.ALTHIVO_GH || 'https://api.github.com';
 const junk = /embed|rerank|mmproj|whisper|tts|bge-|minilm/i;
 const plain = h => h.replace(/<[^>]+>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const many = t => { const m = /([\d.]+)\s*([KMB]?)/i.exec(t || ''); return m ? Math.round(m[1] * ({K: 1e3, M: 1e6, B: 1e9}[m[2].toUpperCase()] || 1)) : 0 };
@@ -15,8 +16,8 @@ const listOllama = async q => { const h = await web(`${OLIB}/search?q=${encodeUR
 const listMS = async q => { const j = await web(`${MS}/openapi/v1/models?search=${encodeURIComponent((q + ' gguf').trim())}&page_size=30&sort=downloads`); return (j.data?.models || []).filter(m => /gguf/i.test(m.id) && !junk.test(m.id) && !m.private && !m.gated).map(m => ({src: 'ms', id: m.id, params: m.params > 5e8 ? m.params : 0, downloads: m.downloads, pull: 'modelscope.cn/' + m.id})) };
 const nameKey = i => i.split('/').pop().toLowerCase().replace(/^[a-z]+_/, '').replace(/[-_.]?gguf/, '');
 function weave(sets) { const seen = new Set(), all = []; for (let i = 0; i < 60; i++) for (const s of sets) { const m = s[i]; if (!m || seen.has(nameKey(m.id))) continue; seen.add(nameKey(m.id)); all.push(m) } return all }
-async function findModels(q) { const names = ['hf', 'ollama', 'ms'], r = await Promise.allSettled([listHF(q), listOllama(q), listMS(q)]);
-  const down = names.filter((_, i) => r[i].status === 'rejected'); if (down.length === 3) throw Error('offline'); return {models: weave(r.filter(x => x.status === 'fulfilled').map(x => x.value)), down} }
+async function findModels(q) { const all = globalThis.process?.versions ? [['hf', listHF], ['ollama', listOllama], ['ms', listMS]] : [['hf', listHF]], names = all.map(x => x[0]), r = await Promise.allSettled(all.map(x => x[1](q)));
+  const down = names.filter((_, i) => r[i].status === 'rejected'); if (down.length === names.length) throw Error('offline'); return {models: weave(r.filter(x => x.status === 'fulfilled').map(x => x.value)), down} }
 const body = t => t.replace(/^\uFEFF?---\n[\s\S]*?\n---\n/, '');
 const bio = t => { for (const p of body(t).split(/\n\s*\n/)) { const x = p.trim(); if (/^(#|<|\||!|\[!|[-*] |>|```|\d+\.)/.test(x)) continue; const y = x.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/<[^>]+>/g, '').replace(/[*_`]/g, '').replace(/\s+/g, ' ').trim(); if (y.length > 70) return y.slice(0, 420) } return '' };
 const ghLink = t => { for (const m of t.matchAll(/github\.com\/([\w.-]+)\/([\w.-]+)/g)) { const r = m[2].replace(/\.git$|\.$/, ''); if (!/^(ggml-org|ggerganov|unslothai|huggingface|vllm-project|sgl-project|ollama|lmstudio-ai|abetlen|ml-explore|features|orgs|sponsors)$/i.test(m[1]) && r) return `${m[1]}/${r}` } return '' };

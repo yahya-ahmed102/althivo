@@ -13,12 +13,12 @@ const cloud = async (what, more = {}) => {
   const r = await api('cloud', {do: what, ...more}); if (r && 'reach' in r) { const was = verdict(); cl = r; if (r.me && S.wasIn !== r.me.email) S.wasIn = r.me.email; if (!Gate.busy && was === 'ok' && verdict() !== 'ok') Gate.close(); fresher(); if ($('side')) side() } return r;
 };
 const verdict = () => {
-  const a = cl.access; if (HOSTED || AWAY || !a) return 'ok'; if (a.admin) return 'ok'; if (!a.online) return 'off'; if (a.blocked) return 'blocked';
+  const a = cl.access; if (!NET || AWAY || !a) return 'ok'; if (a.admin) return 'ok'; if (!a.online) return 'off'; if (a.blocked) return 'blocked';
   return a.locked && !(a.code && Date.parse(a.until) > Date.now()) ? 'code' : 'ok';
 };
 const isAdmin = () => !!cl.access?.admin;
-const canUse = k => HOSTED || cfg(k) !== false;
-const needNet = () => HOSTED || cl.reach;
+const canUse = k => !NET || cfg(k) !== false;
+const needNet = () => !NET || cl.reach;
 
 const Sign = {
   form(done, mode = 'in') {
@@ -59,12 +59,12 @@ const Gate = {
   away() { const b = Gate.box; if (!b) return; Gate.box = null; b.classList.add('out'); setTimeout(() => b.remove(), 560) },
   async load() {
     Gate.shell(); const quick = matchMedia('(prefers-reduced-motion:reduce)').matches, bar1 = el('i', {className: 'meter'}), text = el('p', {role: 'status', textContent: t('Loading ALTHIVO')}), at = (p, x) => { bar1.style.setProperty('--w', p + '%'); if (x) text.textContent = t(x) }; Gate.say(el('div', {className: 'loading'}, bar1, text)); at(6); const t0 = Date.now(); let skip = false; Gate.box.onclick = () => skip = true;
-    await Promise.race([document.fonts.load('20px "Krona One"').catch(() => {}), sleep(1500)]); Gate.sky.to('brand', {ring: false}); at(24, 'Waking up your teammates'); await check(); at(55, 'Finding your models'); if (APP) { at(70, 'Connecting to ALTHIVO'); await Promise.race([cloud('state', {deep: true}).catch(() => {}), sleep(7000)]) } at(100, 'Ready');
+    await Promise.race([document.fonts.load('20px "Krona One"').catch(() => {}), sleep(1500)]); Gate.sky.to('brand', {ring: false}); at(24, 'Waking up your teammates'); await check(); at(55, 'Finding your models'); if (NET) { at(70, 'Connecting to ALTHIVO'); await Promise.race([cloud('state', {deep: true}).catch(() => {}), sleep(7000)]) } at(100, 'Ready');
     while (!skip && !quick && S.intro && Date.now() - t0 < 2500) await sleep(60); if (Gate.box) Gate.box.onclick = null;
   },
   async ask() {
     for (;;) {
-      if (HOSTED || AWAY) return; const v = verdict(); if (v === 'ok' && (cl.reach || Gate.offline)) return; if (cl.me?.step2 && v !== 'ok') { await new Promise(ok => { Gate.shell(); Gate.sky.to('shield'); Gate.say(el('h1', {textContent: t('One more step')}), el('div', {className: 'signin'}, Sign.code(ok, async () => { await cloud('signout').catch(() => {}); ok() }))) }); continue }
+      if (!NET || AWAY) return; const v = verdict(); if (v === 'ok' && (cl.reach || Gate.offline)) return; if (cl.me?.step2 && v !== 'ok') { await new Promise(ok => { Gate.shell(); Gate.sky.to('shield'); Gate.say(el('h1', {textContent: t('One more step')}), el('div', {className: 'signin'}, Sign.code(ok, async () => { await cloud('signout').catch(() => {}); ok() }))) }); continue }
       Gate.shell(); let tm; await new Promise(ok => { tm = setInterval(async () => { if (Gate.deck.querySelector('.signin')) return; await cloud('state').catch(() => {}); if (cl.reach && (verdict() !== v || cl.me?.step2)) ok() }, 4000); v === 'ok' ? Gate.offlineAsk(ok) : v === 'code' ? Gate.codeAsk(ok) : Gate.shutAsk(ok, v) }); clearInterval(tm);
     }
   },
@@ -85,20 +85,20 @@ const Gate = {
 };
 
 let lastSync = 0, peers = [], heat = null;
-const deviceName = () => S.device || heat?.name || (AWAY ? 'Phone' : 'My computer');
+const deviceName = () => S.device || heat?.name || (AWAY ? 'Phone' : SITE ? 'Browser' : 'My computer');
 const sync = async () => {
-  if (HOSTED || AWAY || !cl.me || cl.me.step2) return; lastSync = Date.now(); const k = ageKey(); if (k === 'u13') return;
+  if (!NET || AWAY || !cl.me || cl.me.step2) return; lastSync = Date.now(); const k = ageKey(); if (k === 'u13') return;
   const usage = Object.entries(S.tally).slice(-10).flatMap(([day1, l]) => Object.entries(l).map(([model, [tokens, answers]]) => ({day: day1, model, tokens, answers})));
   try { await cloud('check-in', {name: S.user?.name || '', age: k, version: VERSION, lang: S.lang, usage}) } catch {}
 };
 const beat = async () => {
-  if (HOSTED || AWAY || Gate.busy) return; if (!heat || Date.now() - heat.at > 110000) await feelHeat(); try { await cloud('state') } catch {} if (!cl.me || cl.me.step2) { peers = []; return }
+  if (!NET || AWAY || Gate.busy) return; if (APP && (!heat || Date.now() - heat.at > 110000)) await feelHeat(); try { await cloud('state') } catch {} if (!cl.me || cl.me.step2) { peers = []; return }
   try { peers = await cloud('beat', {name: deviceName(), server: !!st?.far?.on || !!far.on, info: heat ? {chip: heat.chip, ram: Math.round(heat.ram / 2 ** 30), battery: heat.battery?.level ?? null, plugged: heat.battery?.plugged ?? null, heat: heat.heat} : {}}) || [] } catch {} if (Date.now() - lastSync > 18e5) sync(); fresher();
 };
 let far = {on: false, phones: []};
 
 const accountPage = box => {
-  if (HOSTED) return box.append(row(t('Your ALTHIVO account'), t('Accounts work in the Mac app.')));
+  if (!NET) return box.append(row(t('Your ALTHIVO account'), t('Accounts work in the Mac app.')));
   if (AWAY) return box.append(row(t('Your ALTHIVO account'), t('This phone uses the account of the computer it is connected to.')));
   const draw = () => {
     const me = cl.me, a = cl.access, k = ageKey(), kids = [];
@@ -139,6 +139,6 @@ const supportPage = () => {
   const draw = () => { list.replaceChildren(line('bot', t('Hello {n}. We are connecting you to support. Tell me what happened, and I will pass it on.', {n: S.user?.name || ''})), ...msgs.map(m => line(m.who, m.body, m.at)), ...extra); list.lastChild?.scrollIntoView({block: 'nearest'}) };
   const load = async () => { try { const l = await cloud('support-list'); if (!Array.isArray(l)) return; const n = l.length !== msgs.length; msgs = l; if (l.at(-1)?.who === 'admin') { extra = over ? extra : []; S.supSeen = l.at(-1).id; save() } if (n || !list.children.length) draw() } catch (e) { if (!list.children.length) list.replaceChildren(line('bot', e.message)) } };
   const send1 = async () => { const x = i.value.trim(); if (!x) return i.focus(); go.disabled = true; try { const r = await cloud('support', {text: x}); i.value = ''; if (r.banned) banned(r); else { extra = [line('bot', t('Thank you. I passed your message to the ALTHIVO team. You can close this page, and the answer will wait here.'))]; await load(); draw() } } catch (e) { toast(e.message) } go.disabled = false };
-  if (HOSTED) { list.replaceChildren(line('bot', t('Support works in the Mac app.'))); f.hidden = true; return } if (cl.access?.ban) banned(cl.access.ban); else draw(); load(); const tm = setInterval(load, 15000); watch.off.push(() => clearInterval(tm));
+  if (!NET) { list.replaceChildren(line('bot', t('Support works in the Mac app.'))); f.hidden = true; return } if (cl.access?.ban) banned(cl.access.ban); else draw(); load(); const tm = setInterval(load, 15000); watch.off.push(() => clearInterval(tm));
   i.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send1() } };
 };

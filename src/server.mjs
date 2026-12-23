@@ -81,7 +81,7 @@ export async function start({port = 0, clearCache = async () => 0, focus = () =>
       if (path === '/api/hear') { const s = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + (raw.length & ~3))); return json({text: s.length < 4000 ? '' : (await engine.voice({do: 'hear', samples: s, lang: arg('lang') === 'ar' ? 'ar' : 'en'})).text}) }
       if (path === '/api/state') { store(raw.toString(), who); return json({ok: 1}) }
       const q = raw.length ? JSON.parse(raw) : {};
-      if (path === '/api/cloud') { if (who) { const s = await cloud.state(); return json({...s, me: null}) } const r = await cloud.run(q, port); if (r?.url) openUrl(r.url); return json(r ?? {ok: 1}) }
+      if (path === '/api/cloud') { if (who) { const s = await cloud.state(); return json({...s, me: null}) } const r = await cloud.run(q); if (r?.url) openUrl(r.url); return json(r ?? {ok: 1}) }
       if (path === '/api/folder') return json(await folders.run(q));
       if (path === '/api/far') return json(await distant(q));
       if (path === '/api/awake') { awake(!!q.on); return json({ok: 1}) }
@@ -133,7 +133,7 @@ export async function start({port = 0, clearCache = async () => 0, focus = () =>
   };
 
   const srv = http.createServer(serve(false));
-  await new Promise((ok, no) => { srv.once('error', no); srv.listen(port, '127.0.0.1', ok) }); port = srv.address().port; hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]); if (far.on) await listen().catch(() => {});
+  await new Promise((ok, no) => { srv.once('error', no); srv.listen(port, '127.0.0.1', ok) }); port = cloud.port = srv.address().port; hosts = new Set([`localhost:${port}`, `127.0.0.1:${port}`]); if (far.on) await listen().catch(() => {});
   return {url: `http://127.0.0.1:${port}/`, dir, engine, cloud, stop() { engine.stop(); accounts.quit(); for (const s of [srv, lan]) { s?.close(); s?.closeAllConnections() } }};
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) { const s = await start({port: +process.env.ALTHIVO_PORT || 4848}); console.log(`ALTHIVO is running at ${s.url}`); for (const x of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(x, () => { s.stop(); process.exit() }) }

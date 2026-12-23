@@ -14,6 +14,10 @@ AI teammates that live on your own computer. Give each one a face, a name and a 
 - **It comes without any warranty,** and you use it at your own risk. You agree to the full terms when it opens.
 - **You need an access code or an account** to open it. One code works on one device at a time.
 
+## Try it in your browser
+
+Open **[yahya-ahmed102.github.io/althivo](https://yahya-ahmed102.github.io/althivo/)** to look around, use your account and read live charts. The AI models run in the Mac app.
+
 ## Install on a Mac
 
 Open Terminal, paste this line and press Return:
@@ -78,6 +82,7 @@ npm start          # opens the desktop window
 npm run web        # the same app at http://127.0.0.1:4848
 npm test           # checks the server, the safety rules, the installer and the translations
 npm run preview    # writes dist/preview.html, a single page without models
+npm run site       # writes dist/site, the website
 ```
 
 Outside a Mac, ALTHIVO needs an [Ollama](https://ollama.com) program that you installed yourself: start it with `ALTHIVO_ENGINE=/path/to/ollama npm start`.

@@ -32,9 +32,9 @@
     <key>CFBundleExecutable</key>
     <string>ALTHIVO Helper (GPU)</string>
     <key>CFBundleVersion</key>
-    <string>1.0.0</string>
+    <string>1.0.1</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0.0</string>
+    <string>1.0.1</string>
     <key>NSMicrophoneUsageDescription</key>
     <string>ALTHIVO listens only while you talk to a teammate. Your voice stays on this Mac.</string>
   </dict>
