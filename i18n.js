@@ -1064,6 +1064,8 @@ const AR = {
   "Your public Solana address": "عنوان Solana العام",
   "Your trading account opens in the ALTHIVO app on your Mac.": "يُفتح حساب التداول في تطبيق ALTHIVO على جهاز Mac.",
   "Wallets work in the Mac app.": "تعمل المحافظ في تطبيق Mac.",
+  "The website shows your SOL. Your other coins show in the Mac app.": "يعرض الموقع رصيدك من SOL. تظهر عملاتك الأخرى في تطبيق Mac.",
+  "Only your SOL could be read right now. Try again in a minute to see your other coins.": "تعذّر الآن قراءة غير رصيدك من SOL. حاول مجددًا بعد دقيقة لرؤية عملاتك الأخرى.",
   "Reading your wallet": "جارٍ قراءة محفظتك",
   "My trading account": "حساب التداول الخاص بي",
   "Open your real account inside ALTHIVO. You sign in on the official website yourself. ALTHIVO never sees your password and never places an order.": "افتح حسابك الحقيقي داخل ALTHIVO. تسجّل الدخول بنفسك في الموقع الرسمي. لا يرى ALTHIVO كلمة مرورك ولا ينفذ أي أمر.",
