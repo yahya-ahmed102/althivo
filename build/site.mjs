@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'dist/site'), list = JSON.parse(readFileSync(join(ROOT, 'althivo.json'), 'utf8')), test = process.argv[2] || '';
 const cloud = test || 'https://fmsfufbbuvhhqbojwiej.supabase.co', local = 'http://localhost:* http://127.0.0.1:*';
-const REACH = [cloud, 'https://api.exchange.coinbase.com', 'https://api.twelvedata.com', 'https://api.mainnet-beta.solana.com', 'https://huggingface.co', 'https://*.huggingface.co', 'https://api.github.com', 'https://generativelanguage.googleapis.com', 'https://openrouter.ai', 'https://api.openai.com', 'https://api.anthropic.com', 'https://api.groq.com', local];
+const REACH = [cloud, 'https://api.exchange.coinbase.com', 'https://api.twelvedata.com', 'https://solana-rpc.publicnode.com', 'https://huggingface.co', 'https://*.huggingface.co', 'https://api.github.com', 'https://generativelanguage.googleapis.com', 'https://openrouter.ai', 'https://api.openai.com', 'https://api.anthropic.com', 'https://api.groq.com', local];
 const CSP = `default-src 'none'; script-src 'self' blob:; worker-src blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self' blob:; connect-src 'self' ${REACH.join(' ')}; frame-src 'self' blob: data:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests`;
 rmSync(OUT, {recursive: true, force: true}); mkdirSync(join(OUT, 'lib'), {recursive: true});
 for (const f of readdirSync(join(ROOT, 'web'))) if (f !== 'index.html') cpSync(join(ROOT, 'web', f), join(OUT, f), {recursive: true});

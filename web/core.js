@@ -46,7 +46,7 @@ const twice = (text, again, fn, className = 'quiet') => {
 const label = (text, id) => el('label', {className: 'lab', textContent: text, htmlFor: id});
 
 const SITE = !!window.ALTHIVO_SITE, APP = 'ALTHIVO_STATE' in window, HOSTED = !APP, NET = APP || SITE, GUEST = !!window.claude?.use, AWAY = !!window.ALTHIVO_AWAY, PANES = !!window.althivoPanes,
-  MAX = 6, VERSION = window.ALTHIVO_VERSION || '1.0.1', REPO = 'https://github.com/yahya-ahmed102/althivo';
+  MAX = 6, VERSION = window.ALTHIVO_VERSION || '1.0.2', REPO = 'https://github.com/yahya-ahmed102/althivo';
 const ASSETS = {edge: {size: 66e8}, voice: {size: 692564525}, stars: {size: 563e6}, trade: {size: 0}, jarvis: {size: 34e8}, engine: {size: 195338844}}; for (const [k, a] of Object.entries(window.ALTHIVO_ASSETS || {})) if (a.size > 0) ASSETS[k] = a;
 const EDGE = 'local:althivo-edge', TRADE = 'local:althivo-trade', JARVIS = 'local:althivo-jarvis';
 const sizeFor = k => st?.assets?.[k]?.size ?? ASSETS[k].size;

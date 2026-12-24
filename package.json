@@ -1,7 +1,7 @@
 {
   "name": "althivo",
   "productName": "ALTHIVO",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "A desktop app with AI teammates that run on your own computer.",
   "type": "module",
   "main": "src/main.mjs",
